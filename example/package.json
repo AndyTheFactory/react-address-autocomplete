@@ -3,7 +3,7 @@
     "version": "0.1.0",
     "private": true,
     "dependencies": {
-        "@addressperfect/react-address-autocomplete": "file:..",
+        "@the_factory/react-address-autocomplete": "file:..",
         "cra-template": "1.1.2",
         "react": "file:../node_modules/react",
         "react-dom": "file:../node_modules/react-dom",

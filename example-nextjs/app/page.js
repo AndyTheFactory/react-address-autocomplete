@@ -1,9 +1,6 @@
 'use client'
 
-import {
-  Autocomplete,
-  verify
-} from '@addressperfect/react-address-autocomplete'
+import { Autocomplete, verify } from '@the_factory/react-address-autocomplete'
 import { useMemo, useState } from 'react'
 
 const COUNTRY_CODE = 'CH'

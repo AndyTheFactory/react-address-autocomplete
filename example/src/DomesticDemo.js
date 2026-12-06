@@ -2,7 +2,7 @@
 import {
   Autocomplete,
   verify
-} from '@addressperfect/react-address-autocomplete'
+} from '@the_factory/react-address-autocomplete'
 import { useState } from 'react'
 
 // Internal Dependencies

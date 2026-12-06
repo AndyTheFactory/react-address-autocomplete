@@ -1,9 +1,12 @@
 {
-    "name": "@addressperfect/react-address-autocomplete",
+    "name": "@the_factory/react-address-autocomplete",
     "version": "4.0.0",
     "description": "A collection of components and utility functions for autocompleting and validating European addresses using AddressPerfect APIs",
     "author": "AddressPerfect",
     "license": "MIT",
+    "publishConfig": {
+        "access": "public"
+    },
     "main": "dist/index.js",
     "module": "dist/index.modern.js",
     "source": "src/index.js",

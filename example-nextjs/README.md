@@ -1,6 +1,6 @@
 # Next.js Example: Switzerland Autocomplete Form
 
-A Next.js (App Router) app that uses the local package `@addressperfect/react-address-autocomplete`
+A Next.js (App Router) app that uses the local package `@the_factory/react-address-autocomplete`
 through a server-side proxy, so the RapidAPI key never reaches the browser.
 
 - `app/page.js`: Switzerland-only (CH) form with street autocomplete, house number, ZIP and city,
