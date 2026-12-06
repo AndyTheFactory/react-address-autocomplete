@@ -284,6 +284,16 @@ npm test        # unit tests, ESLint (incl. Prettier) and the library build
 npm run start   # rebuild on change
 ```
 
+### Releasing
+
+The package is published under the [`addressperfect`](https://www.npmjs.com/org/addressperfect) npm org.
+
+1. Bump `version` in `package.json` (`npm version patch|minor|major` also tags the commit).
+2. `npm test` (also builds `dist/`)
+3. `npm publish --otp=<6-digit code>`: publishing needs a code from an authenticator app registered
+   as a two-factor method on the npm account (a passkey alone is not accepted by the CLI).
+4. `git push --follow-tags`
+
 ## License
 
-[MIT](./LICENSE) © AddressPerfect
+[MIT](./LICENSE). Based on Lob's MIT-licensed `react-address-autocomplete`; see the LICENSE file for both copyright notices.
