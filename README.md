@@ -13,6 +13,46 @@ country API you use.
 
 Requires React 18 or 19.
 
+## Before you start: subscribe for free to an AddressPerfect API
+
+To use this library you need a subscription to at least one of the
+[AddressPerfect APIs on RapidAPI](https://rapidapi.com/search/Commerce?term=addressperfect&sortBy=ByRelevance).
+Subscribe to every country you want to support; one RapidAPI key works for all of your subscriptions.
+
+| Country | `countryCode` | RapidAPI API | Host |
+|---|---|---|---|
+| Austria | `AT` | [AddressPerfect Austrian Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-austrian-streets) | `addressperfect-austrian-streets.p.rapidapi.com` |
+| Belgium | `BE` | [AddressPerfect Belgium Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-belgium-streets) | `addressperfect-belgium-streets.p.rapidapi.com` |
+| Switzerland | `CH` | [AddressPerfect Swiss Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-swiss-streets) | `addressperfect-swiss-streets.p.rapidapi.com` |
+| Czech Republic | `CZ` | [AddressPerfect Czech Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-czech-streets) | `addressperfect-czech-streets.p.rapidapi.com` |
+| Germany | `DE` | [AddressPerfect German Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-german-streets) | `addressperfect-german-streets.p.rapidapi.com` |
+| France | `FR` | [AddressPerfect France Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-france-streets) | `addressperfect-france-streets.p.rapidapi.com` |
+| Netherlands | `NL` | [AddressPerfect Dutch Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-dutch-streets) | `addressperfect-dutch-streets.p.rapidapi.com` |
+| Slovakia | `SK` | [AddressPerfect Slovak Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-slovak-streets) | `addressperfect-slovak-streets.p.rapidapi.com` |
+
+Each of them offers city, zip code and street autocomplete and the validation and correction of existing addresses.
+A ninth listing, [AddressPerfect International Zipcodes](https://rapidapi.com/AndyTheFactory/api/addressperfect-international-zipcodes),
+covers postal codes and cities (no streets) for all countries; it has different endpoints and is not used by this
+library.
+
+### How to subscribe
+
+1. Create a free account, or log in, at [rapidapi.com](https://rapidapi.com).
+2. Open the API of your country (links above) and go to its **Pricing** tab.
+3. Pick a plan (there is a free one) and click **Subscribe**. Every AddressPerfect API has a free plan, enough for testing and development;
+   you can upgrade later.
+4. Copy your key: it is the `X-RapidAPI-Key` value in the code snippets on the API's **Playground** page (also under
+   **Apps → your app → Authorization** in the RapidAPI dashboard).
+5. Repeat steps 2–3 for any other country you need; the key stays the same.
+
+## Try it
+
+The fastest way to see the components working is the [Docker quickstart](./quickstart/README.md): it runs the
+Next.js example, with the key kept on the server, after you put your key in `quickstart/.env`.
+
+The examples (`example/`, `example-nextjs/`) are meant as a starting point: you can use them directly as they are,
+or copy the parts you need into your app and change them.
+
 ## Install
 
 ```bash
