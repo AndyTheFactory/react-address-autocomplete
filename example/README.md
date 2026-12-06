@@ -2,19 +2,19 @@
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
-## Local Development with @the_factory/react-address-autocomplete
+## Local Development with @addressperfect/react-address-autocomplete
 
-The source code for @the_factory/react-address-autocomplete is stored at the parent level of this demo project. In order to use it instead of the version in npm run the following:
+The source code for @addressperfect/react-address-autocomplete is stored at the parent level of this demo project. In order to use it instead of the version in npm run the following:
 ```
-# At the parent level where @the_factory/react-address-autocomplete lives
+# At the parent level where @addressperfect/react-address-autocomplete lives
 npm link
 # Go to demo project
 cd example/
 # Complete link to local copy
-npm link @the_factory/react-address-autocomplete
+npm link @addressperfect/react-address-autocomplete
 ```
 
-Now when we import anything from @the_factory/react-address-autocomplete, npm will use the local copy of the package on our system. Please note that you must run `npm run build` to apply changes made to the local copy of @the_factory/react-address-autocomplete. `npm run start` will automatically rebuild any changes made to the repo for a smoother developer experience.
+Now when we import anything from @addressperfect/react-address-autocomplete, npm will use the local copy of the package on our system. Please note that you must run `npm run build` to apply changes made to the local copy of @addressperfect/react-address-autocomplete. `npm run start` will automatically rebuild any changes made to the repo for a smoother developer experience.
 
 When you are done testing changes, use `npm unlink` in the reverse order.
 

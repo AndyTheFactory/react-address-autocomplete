@@ -1,5 +1,5 @@
 // External Dependencies
-import { AddressForm } from '@the_factory/react-address-autocomplete'
+import { AddressForm } from '@addressperfect/react-address-autocomplete'
 import { useState } from 'react'
 
 // Internal Dependencies

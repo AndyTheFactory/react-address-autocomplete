@@ -1,6 +1,6 @@
 # AddressPerfect React Address Autocomplete
 
-[![npm](https://img.shields.io/npm/v/@the_factory/react-address-autocomplete.svg)](https://www.npmjs.com/package/@the_factory/react-address-autocomplete)
+[![npm](https://img.shields.io/npm/v/@addressperfect/react-address-autocomplete.svg)](https://www.npmjs.com/package/@addressperfect/react-address-autocomplete)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 React components and helpers for autocompleting and validating European addresses with the
@@ -56,7 +56,7 @@ or copy the parts you need into your app and change them.
 ## Install
 
 ```bash
-npm install @the_factory/react-address-autocomplete
+npm install @addressperfect/react-address-autocomplete
 ```
 
 ## Security: do not ship your key to the browser
@@ -85,7 +85,7 @@ environment variable.
 ### Autocomplete
 
 ```jsx
-import { Autocomplete } from '@the_factory/react-address-autocomplete'
+import { Autocomplete } from '@addressperfect/react-address-autocomplete'
 
 const StreetSearch = () => (
   <Autocomplete
@@ -130,7 +130,7 @@ A street autocomplete plus house number, ZIP code and city inputs and a submit b
 the address with `/validateaddress` and fills in the corrected values.
 
 ```jsx
-import { AddressForm } from '@the_factory/react-address-autocomplete'
+import { AddressForm } from '@addressperfect/react-address-autocomplete'
 
 const Checkout = () => (
   <AddressForm
@@ -175,7 +175,7 @@ exported as `validAddressPerfectCountryCodes`.
 ### verify
 
 ```js
-import { verify } from '@the_factory/react-address-autocomplete'
+import { verify } from '@addressperfect/react-address-autocomplete'
 
 const result = await verify('', 'CH', { street: 'Bahnhofstr', hnr: '1', zip: '8001', city: 'Zurich' }, {
   baseUrl: '/api/addressperfect'
@@ -212,7 +212,7 @@ Also exported:
 - `AddressPerfectError`, `COUNTRY_BASE_URLS` (country code to RapidAPI host).
 
 ```js
-import { getCityList, parseApiResponse } from '@the_factory/react-address-autocomplete'
+import { getCityList, parseApiResponse } from '@addressperfect/react-address-autocomplete'
 
 const cities = await getCityList('', 'DE', 'Frankf', undefined, { baseUrl: '/api/addressperfect' })
   .then(parseApiResponse)

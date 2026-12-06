@@ -1,5 +1,5 @@
 {
-    "name": "@the_factory/react-address-autocomplete",
+    "name": "@addressperfect/react-address-autocomplete",
     "version": "4.0.0",
     "description": "A collection of components and utility functions for autocompleting and validating European addresses using AddressPerfect APIs",
     "author": "AddressPerfect",
