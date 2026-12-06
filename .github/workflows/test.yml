@@ -1,6 +1,8 @@
-name: Workflow Test
+name: Test
 
-on: push
+on:
+  push:
+  pull_request:
 
 jobs:
   node_tests:
@@ -9,21 +11,15 @@ jobs:
       matrix:
         node: [20, 22, 24]
     steps:
-      - uses: actions/checkout@v2
-      - name: Setup
-        uses: actions/setup-node@v2
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - name: Create NYC folder
-        run: mkdir .nyc_output
-      - name: Install Dependencies
-        run: npm install
-      - name: Run tests
-        run: npm run test
-    # - name: Coverage
-    #   run: npm run test-lcov
-    # - name: Coveralls
-    #   uses: coverallsapp/github-action@master
-    #   with:
-    #     github-token: ${{ secrets.GITHUB_TOKEN }}
-    #     path-to-lcov: ./coverage/lcov.info
+          cache: npm
+      - name: Install npm
+        run: npm install -g npm@11.5.1
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests (unit, lint, build)
+        run: npm test

@@ -1,12 +1,16 @@
 'use client'
 
 import {
-    Autocomplete,
-    verify
+  Autocomplete,
+  verify
 } from '@addressperfect/react-address-autocomplete'
 import { useMemo, useState } from 'react'
 
 const COUNTRY_CODE = 'CH'
+
+// Requests go through app/api/addressperfect/[...path]/route.js, which adds the RapidAPI key
+// server-side (RAPIDAPI_KEY), so no key is shipped to the browser.
+const BASE_URL = '/api/addressperfect'
 
 const EMPTY_FORM = {
   street: '',
@@ -21,8 +25,6 @@ export default function Page() {
   const [validationResult, setValidationResult] = useState(null)
   const [error, setError] = useState('')
   const [isVerifying, setIsVerifying] = useState(false)
-
-  const apiKey = process.env.NEXT_PUBLIC_RAPIDAPI_KEY || ''
 
   const canSubmit = useMemo(() => {
     return form.street && form.zip && form.city
@@ -56,14 +58,11 @@ export default function Page() {
     setValidationResult(null)
     setError('')
 
-    if (!apiKey) {
-      setError('Missing NEXT_PUBLIC_RAPIDAPI_KEY. Add it to .env.local first.')
-      return
-    }
-
     try {
       setIsVerifying(true)
-      const result = await verify(apiKey, COUNTRY_CODE, form)
+      const result = await verify('', COUNTRY_CODE, form, {
+        baseUrl: BASE_URL
+      })
       setValidationResult(result)
       setForm({
         street: result.Street || form.street,
@@ -91,7 +90,7 @@ export default function Page() {
           <div className='row'>
             <label htmlFor='street'>Street</label>
             <Autocomplete
-              apiKey={apiKey}
+              baseUrl={BASE_URL}
               countryCode={COUNTRY_CODE}
               inputId='street'
               inputValue={form.street}

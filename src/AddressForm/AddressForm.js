@@ -1,7 +1,7 @@
 /* eslint-disable camelcase */
 
 // External Dependencies
-import { useState } from 'react'
+import React, { useState } from 'react'
 
 // Internal Dependencies
 import Autocomplete from '../Autocomplete'
@@ -22,10 +22,13 @@ const customStyles = {
 /**
  * Address form with autocomplete for European addresses, powered by AddressPerfect.
  *
- * @param {string} apiKey - Your RapidAPI key.
+ * @param {string} apiKey - Your RapidAPI key (optional with baseUrl/fetcher).
  * @param {string} countryCode - Supported country code (AT, BE, CH, CZ, DE, FR, NL, SK).
+ * @param {string?} baseUrl - Route requests through your own proxy (see README).
+ * @param {Function?} fetcher - fetch-compatible function used instead of fetch.
  * @param {Array?} children - Elements rendered between the form inputs and submit button.
  * @param {boolean} hideSubmitButton - Hides the submit button.
+ * @param {Function} onError - Callback with an error message (autocomplete or validation).
  * @param {Function} onFieldChange - Callback when any input changes. Receives { address, event }.
  * @param {Function} onSelection - Callback when an autocomplete suggestion is selected.
  * @param {Function} onSubmit - Callback after submit, receives the validation result from AddressPerfect.
@@ -33,12 +36,16 @@ const customStyles = {
  *  Keys: addressperfect_container, addressperfect_input, addressperfect_label,
  *        addressperfect_row, addressperfect_submit
  * @param {string} submitButtonLabel - Label for the submit button.
+ * Other props are passed to the street Autocomplete.
  */
 const AddressForm = ({
   apiKey,
   countryCode,
+  baseUrl,
+  fetcher,
   children,
   hideSubmitButton = false,
+  onError = () => {},
   onFieldChange = () => {},
   onSelection = () => {},
   onSubmit = () => {},
@@ -75,6 +82,7 @@ const AddressForm = ({
   }
 
   const handleSelect = (option) => {
+    if (!option) return
     const { Street, Hnr, Zipcode, City } = option.value
     const newForm = {
       street: Street || '',
@@ -87,16 +95,21 @@ const AddressForm = ({
   }
 
   const handleSubmit = () =>
-    verify(apiKey, countryCode, form).then((verificationResult) => {
-      const { Street, Hnr, Zipcode, City } = verificationResult
-      setForm({
-        street: Street || '',
-        hnr: Hnr || '',
-        zip: Zipcode || '',
-        city: City || ''
+    verify(apiKey, countryCode, form, { baseUrl, fetcher })
+      .then((verificationResult) => {
+        const { Street, Hnr, Zipcode, City } = verificationResult
+        // Flag 0 (not found) returns empty fields: keep what the user typed.
+        if (verificationResult.Flag !== 0) {
+          setForm({
+            street: Street || form.street,
+            hnr: Hnr || form.hnr,
+            zip: Zipcode || form.zip,
+            city: City || form.city
+          })
+        }
+        onSubmit(verificationResult)
       })
-      onSubmit(verificationResult)
-    })
+      .catch((err) => onError(err.message))
 
   const mergedStyles = useMergedStyles(styles, false /* isInternational */)
 
@@ -108,9 +121,12 @@ const AddressForm = ({
         </label>
         <Autocomplete
           apiKey={apiKey}
+          baseUrl={baseUrl}
           countryCode={countryCode}
+          fetcher={fetcher}
           inputId='street'
           inputValue={street}
+          onError={onError}
           {...additionalProps}
           onInputChange={handleChangeStreet}
           onSelection={handleSelect}

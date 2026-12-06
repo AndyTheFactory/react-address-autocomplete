@@ -1,0 +1,11 @@
+name: addressperfect-react
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: quickstart/Dockerfile
+    ports:
+      - "3000:3000"
+    env_file: .env
+    restart: unless-stopped

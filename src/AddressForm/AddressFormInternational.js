@@ -1,7 +1,7 @@
 /* eslint-disable camelcase */
 
 // External Dependencies
-import { useState } from 'react'
+import React, { useState } from 'react'
 
 // Internal Dependencies
 import Autocomplete from '../Autocomplete'
@@ -25,23 +25,33 @@ const customStyles = {
  * Address form with country selector and autocomplete, powered by AddressPerfect.
  * Includes a dropdown for selecting from all AddressPerfect-supported countries.
  *
- * @param {string} apiKey - Your RapidAPI key.
+ * @param {string} apiKey - Your RapidAPI key (optional with baseUrl/fetcher).
+ * @param {string?} baseUrl - Route requests through your own proxy (see README).
+ * @param {Function?} fetcher - fetch-compatible function used instead of fetch.
  * @param {Array?} children - Elements rendered between the form inputs and submit button.
  * @param {boolean} hideSubmitButton - Hides the submit button.
+ * @param {Function?} onError - Callback with an error message (autocomplete or validation).
  * @param {Function?} onFieldChange - Callback when any input changes.
+ * @param {Function?} onSelection - Callback when an autocomplete suggestion is selected.
  * @param {Function?} onSubmit - Callback after submit, receives the validation result.
  * @param {Object} styles - Style overrides. Keys: addressperfect_container, addressperfect_input,
  *  addressperfect_label, addressperfect_row, addressperfect_submit
  * @param {string} submitButtonLabel - Label for the submit button.
+ * Other props are passed to the street Autocomplete.
  */
 const AddressFormInternational = ({
   apiKey,
+  baseUrl,
+  fetcher,
   children,
   hideSubmitButton = false,
+  onError = () => {},
   onFieldChange = () => {},
+  onSelection = () => {},
   onSubmit = () => {},
   styles = {},
-  submitButtonLabel = 'Submit'
+  submitButtonLabel = 'Submit',
+  ...additionalProps
 }) => {
   const [form, setForm] = useState(defaultForm)
   const { street, hnr, zip, city, country } = form
@@ -64,6 +74,7 @@ const AddressFormInternational = ({
   }
 
   const handleSelect = (option) => {
+    if (!option) return
     const { Street, Hnr, Zipcode, City } = option.value
     setForm({
       ...form,
@@ -72,28 +83,27 @@ const AddressFormInternational = ({
       zip: Zipcode || '',
       city: City || ''
     })
+    onSelection(option)
   }
 
   const handleSubmit = () => {
-    if (!apiKey) {
-      console.error(
-        '[@addressperfect/react-address-autocomplete] ' +
-          'AddressFormInternational requires the apiKey prop'
-      )
-      return
-    }
-
-    verify(apiKey, country, form).then((verificationResult) => {
-      const { Street, Hnr, Zipcode, City } = verificationResult
-      setForm({
-        ...form,
-        street: Street || '',
-        hnr: Hnr || '',
-        zip: Zipcode || '',
-        city: City || ''
+    const { country: _country, ...address } = form
+    return verify(apiKey, country, address, { baseUrl, fetcher })
+      .then((verificationResult) => {
+        const { Street, Hnr, Zipcode, City } = verificationResult
+        // Flag 0 (not found) returns empty fields: keep what the user typed.
+        if (verificationResult.Flag !== 0) {
+          setForm({
+            ...form,
+            street: Street || form.street,
+            hnr: Hnr || form.hnr,
+            zip: Zipcode || form.zip,
+            city: City || form.city
+          })
+        }
+        onSubmit(verificationResult)
       })
-      onSubmit(verificationResult)
-    })
+      .catch((err) => onError(err.message))
   }
 
   const mergedStyles = useMergedStyles(styles, true /* isInternational */)
@@ -109,9 +119,13 @@ const AddressFormInternational = ({
         </label>
         <Autocomplete
           apiKey={apiKey}
+          baseUrl={baseUrl}
           countryCode={country}
+          fetcher={fetcher}
           inputId='street'
           inputValue={street}
+          onError={onError}
+          {...additionalProps}
           onInputChange={handleChangeStreet}
           onSelection={handleSelect}
           streetOnly

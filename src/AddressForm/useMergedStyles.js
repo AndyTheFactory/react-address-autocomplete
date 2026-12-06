@@ -1,4 +1,4 @@
-let baseStyles = {
+const baseStyles = {
   addressperfect_container: {
     display: 'flex',
     flexDirection: 'column'
@@ -24,26 +24,34 @@ let baseStyles = {
     display: 'flex',
     flexDirection: 'row',
     marginBottom: '1em'
-  }
+  },
+  addressperfect_submit: {}
 }
-// eslint-disable-next-line
-export default (userStyles, isInternational) => {
-  const mergedStyles = {}
-
-  if (isInternational) {
-    baseStyles = {
-      ...baseStyles,
-      addressperfect_label: {
-        ...baseStyles.addressperfect_label,
-        minWidth: '8em'
+/**
+ * Merges user style overrides into the default form styles. Each override is either a style
+ * object (merged over the default) or a function receiving the default style and returning a
+ * new one, like react-select's styles.
+ */
+const useMergedStyles = (userStyles = {}, isInternational = false) => {
+  const defaults = isInternational
+    ? {
+        ...baseStyles,
+        addressperfect_label: {
+          ...baseStyles.addressperfect_label,
+          minWidth: '8em'
+        }
       }
-    }
-  }
+    : baseStyles
 
-  Object.keys(baseStyles).forEach((key) => {
+  const mergedStyles = {}
+  Object.keys(defaults).forEach((key) => {
+    const override = userStyles[key]
     mergedStyles[key] =
-      key in userStyles ? userStyles[key](baseStyles[key]) : baseStyles[key]
+      typeof override === 'function'
+        ? override(defaults[key])
+        : { ...defaults[key], ...override }
   })
-
   return mergedStyles
 }
+
+export default useMergedStyles

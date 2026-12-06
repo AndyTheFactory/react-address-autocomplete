@@ -1,38 +1,21 @@
 // Internal Dependencies
-import { validateAddress } from './api'
-
-// Helper function to convert any API error into a JS Error object.
-const processApiResponse = (apiResponse) =>
-  apiResponse.json().then((data) => {
-    if (Array.isArray(data)) {
-      if (data.length === 0)
-        return Promise.reject(new Error('No address found'))
-      return data[0]
-    }
-    if (data.detail) {
-      const msg = Array.isArray(data.detail)
-        ? data.detail[0]?.msg || 'API error'
-        : String(data.detail)
-      return Promise.reject(new Error(msg))
-    }
-    return data
-  })
+import { parseApiResponse, validateAddress } from './api'
 
 /**
  * An address object accepted by the verify function.
- * @typedef AddressObject
+ * @typedef AddressInput
  * @param {string?} street - Street name
  * @param {string?} hnr - House number
  * @param {string?} zip - ZIP / postal code
  * @param {string?} city - City name
  */
 
-const validateArguments = (apiKey, countryCode, address) => {
+const validateArguments = (apiKey, countryCode, address, options) => {
   if (!Object.keys(address || {}).length) {
     return new Error('Empty address was passed to verify function')
   }
 
-  if (!apiKey || !apiKey.length) {
+  if (!apiKey && !options.baseUrl && !options.fetcher) {
     return new Error('Missing API key')
   }
 
@@ -44,26 +27,38 @@ const validateArguments = (apiKey, countryCode, address) => {
 }
 
 /**
- * Validates and corrects an address using the AddressPerfect API.
+ * Validates and corrects an address with /validateaddress.
  *
- * The response includes:
- * - Street, Street_Long, Hnr, Zipcode, City, Country
- * - Flag (0=invalid, 1=found no correction, 2=found with correction, 3=zip+city valid)
- * - FlagText, HnrValid, RatingOverall, RatingStr, RatingZIP, RatingCity
+ * Resolves with an AddressResponse: Street, Street_Long, Hnr, Zipcode, City, Country, HnrValid,
+ * Flag (0 not found, 1 identical, 2 corrected, 3 street not found but zip + city ok), FlagText,
+ * RatingOverall, RatingStr, RatingZIP, RatingCity. Flag 0 is a normal result, not a rejection.
+ * Rejects with an Error (AddressPerfectError for API errors) whose message is readable.
  *
- * @param {string} apiKey - Your RapidAPI key
- * @param {string} countryCode - Supported country code (AT, BE, CH, CZ, DE, FR, NL, SK)
- * @param {string | AddressObject} address - The address to verify
- * @returns {Promise<Object>} - The validation result from AddressPerfect
+ * @param {string} apiKey - Your RapidAPI key (may be empty when options.baseUrl/fetcher is set)
+ * @param {string} countryCode - AT, BE, CH, CZ, DE, FR, NL or SK
+ * @param {string | AddressInput} address - The address; a string is sent as the street
+ * @param {import('./api').RequestOptions?} options - baseUrl / fetcher / signal
+ * @returns {Promise<Object>}
  */
-export const verify = (apiKey, countryCode, address) => {
+export const verify = (apiKey, countryCode, address, options = {}) => {
   const normalizedAddress =
     typeof address === 'string' ? { street: address } : address || {}
 
-  const error = validateArguments(apiKey, countryCode, normalizedAddress)
+  const error = validateArguments(
+    apiKey,
+    countryCode,
+    normalizedAddress,
+    options
+  )
   if (error) return Promise.reject(error)
 
-  return validateAddress(apiKey, countryCode, normalizedAddress).then(
-    processApiResponse
-  )
+  return validateAddress(apiKey, countryCode, normalizedAddress, options)
+    .then(parseApiResponse)
+    .then((data) => {
+      if (Array.isArray(data)) {
+        if (!data.length) throw new Error('No address found')
+        return data[0]
+      }
+      return data
+    })
 }

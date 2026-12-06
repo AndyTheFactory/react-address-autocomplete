@@ -4,9 +4,7 @@
     "private": true,
     "dependencies": {
         "@addressperfect/react-address-autocomplete": "file:..",
-        "cra-template": "1.1.2"
-    },
-    "peerDependencies": {
+        "cra-template": "1.1.2",
         "react": "file:../node_modules/react",
         "react-dom": "file:../node_modules/react-dom",
         "react-scripts": "5.0.0"

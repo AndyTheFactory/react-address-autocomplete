@@ -1,10 +1,12 @@
 {
   "extends": [
-    "plugin:prettier/recommended",
     "plugin:react/recommended",
-    "react-app"
+    "plugin:react/jsx-runtime",
+    "react-app",
+    "plugin:prettier/recommended"
   ],
   "env": {
+    "browser": true,
     "node": true
   },
   "parserOptions": {
@@ -16,7 +18,7 @@
   },
   "settings": {
     "react": {
-      "version": "18"
+      "version": "detect"
     }
   },
   "rules": {
@@ -25,8 +27,22 @@
     "react/jsx-handler-names": 0,
     "react/jsx-fragments": 0,
     "react/no-unused-prop-types": 0,
-    "import/export": 0,
-    "max-len": ["warn", { "code": 100 }]
+    "import/export": 0
   },
-  "globals": { "fetch": false }
+  "overrides": [
+    {
+      "files": [
+        "src/**/*.js"
+      ],
+      "excludedFiles": [
+        "src/**/*.test.js",
+        "src/setupTests.js",
+        "src/mockApi.js"
+      ],
+      "rules": {
+        "react/jsx-uses-react": "error",
+        "react/react-in-jsx-scope": "error"
+      }
+    }
+  ]
 }

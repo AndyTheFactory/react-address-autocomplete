@@ -1,22 +1,23 @@
 # Next.js Example: Switzerland Autocomplete Form
 
-This folder contains a Next.js example app that consumes the local package:
-`@addressperfect/react-address-autocomplete`.
+A Next.js (App Router) app that uses the local package `@addressperfect/react-address-autocomplete`
+through a server-side proxy, so the RapidAPI key never reaches the browser.
 
-The page provides a Switzerland-only (CH) data-entry form with:
-- Street autocomplete
-- House number, ZIP, and city fields
-- Address validation via `verify(apiKey, 'CH', form)`
+- `app/page.js`: Switzerland-only (CH) form with street autocomplete, house number, ZIP and city,
+  validated with `verify('', 'CH', form, { baseUrl: '/api/addressperfect' })`.
+- `app/api/addressperfect/[...path]/route.js`: route handler that forwards
+  `/api/addressperfect/<rapidapi host>/<endpoint>?...` to RapidAPI and adds the key from
+  `RAPIDAPI_KEY`. It only forwards the eight AddressPerfect hosts and the endpoints `autocomplete`,
+  `validateaddress`, `getcitylist`, `getziplist` and `getstreetlist`.
 
 ## Prerequisites
 
 - Node.js 20+
-- npm 11+
-- A RapidAPI key for AddressPerfect endpoints
+- A RapidAPI key subscribed to the AddressPerfect Swiss Streets API
 
-## 1. Build the local package (parent project)
+## 1. Build the library (repository root)
 
-From the repository root:
+The example depends on `file:..` and imports the built `dist/` files:
 
 ```bash
 cd ..
@@ -24,32 +25,31 @@ npm install
 npm run build
 ```
 
-## 2. Install example dependencies
-
-From this folder (`example-nextjs`):
+## 2. Install the example
 
 ```bash
+cd example-nextjs
 npm install
 ```
 
-## 3. Configure your API key
+## 3. Configure the key (server-side only)
 
 Create `.env.local` in `example-nextjs`:
 
 ```bash
-NEXT_PUBLIC_RAPIDAPI_KEY=your_rapidapi_key_here
+RAPIDAPI_KEY=your_rapidapi_key_here
 ```
 
-## 4. Run the app
+Do not use a `NEXT_PUBLIC_` variable: those are inlined into the client bundle.
+
+## 4. Run
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000`. Without `RAPIDAPI_KEY` the proxy answers
+`500 {"detail": "RAPIDAPI_KEY is not configured on the server"}` and the page shows that message.
 
-## Notes
-
-- Country is fixed to Switzerland (`CH`) in the UI.
-- If the API key is missing, the page shows a helpful error.
-- The package is referenced as a local dependency: `file:..`.
+In production, also protect the proxy route (authentication, rate limiting), since anyone who can
+reach it spends your RapidAPI quota.

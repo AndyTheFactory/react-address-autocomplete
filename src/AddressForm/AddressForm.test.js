@@ -3,11 +3,18 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 
 // Internal Dependencies
 import { AddressForm } from '.'
-import { mockAutocompleteSuccessResponse } from '../mockApi'
+import {
+  mockAutocompleteSuccessResponse,
+  mockResponse,
+  mockVerifyFailureResponse,
+  mockVerifyWithCorrectionResponse
+} from '../mockApi'
 
-const mockPost = jest.fn()
+const mockFetch = jest.fn()
 
-global.fetch = mockPost
+global.fetch = mockFetch
+
+beforeEach(() => mockFetch.mockReset())
 
 const getSuggestionOption = (street) =>
   screen.getByText((_, node) => {
@@ -17,42 +24,83 @@ const getSuggestionOption = (street) =>
   })
 
 describe('AddressForm', () => {
-  it('renders correctly', async () => {
-    // Mock fetch response
-    mockPost.mockReturnValue(
-      Promise.resolve({
-        json: () => mockAutocompleteSuccessResponse
-      })
+  it('splits a selected suggestion into the fields', async () => {
+    mockFetch.mockImplementation(() =>
+      Promise.resolve(mockResponse(mockAutocompleteSuccessResponse))
     )
 
     const { container } = render(
       <AddressForm apiKey='abc123' countryCode='DE' />
     )
 
-    // Verify initial rendering
     expect(screen.getByText('Start typing an address...')).toBeVisible()
 
-    // Simulate user input
     await act(async () => {
-      const input = container.querySelector('input')
-      await fireEvent.change(input, {
+      fireEvent.change(container.querySelector('input'), {
         target: { value: 'Ses' }
       })
     })
 
-    // Verify suggestion renderings
     expect(getSuggestionOption('Sesame St')).toBeVisible()
 
-    // Simulate selection
     await act(async () => {
-      const suggestion = getSuggestionOption('Sesame St')
-      await fireEvent.click(suggestion)
+      fireEvent.click(getSuggestionOption('Sesame St'))
     })
 
-    // Verify applied suggestion was broken up into parts
     expect(screen.getByLabelText('Street')).toHaveValue('Sesame St')
-    expect(screen.getByLabelText('House No.')).toHaveValue('123')
+    expect(screen.getByLabelText('House No.')).toHaveValue('')
     expect(screen.getByLabelText('ZIP Code')).toHaveValue('12345')
     expect(screen.getByLabelText('City')).toHaveValue('Berlin')
+  })
+
+  it('applies the validation result on submit', async () => {
+    mockFetch.mockImplementation(() =>
+      Promise.resolve(mockResponse(mockVerifyWithCorrectionResponse))
+    )
+    const handleSubmit = jest.fn()
+
+    render(
+      <AddressForm countryCode='DE' baseUrl='/proxy' onSubmit={handleSubmit} />
+    )
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('City'), {
+        target: { value: 'Munich' }
+      })
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByText('Submit'))
+    })
+
+    expect(mockFetch.mock.calls[0][0]).toBe(
+      '/proxy/addressperfect-german-streets.p.rapidapi.com/validateaddress?city=Munich'
+    )
+    expect(handleSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ Flag: 2 })
+    )
+    expect(screen.getByLabelText('Street')).toHaveValue('Elisabethstr.')
+    expect(screen.getByLabelText('City')).toHaveValue('München')
+  })
+
+  it('reports validation errors through onError', async () => {
+    mockFetch.mockImplementation(() =>
+      Promise.resolve(mockResponse(mockVerifyFailureResponse, { status: 422 }))
+    )
+    const handleError = jest.fn()
+
+    render(
+      <AddressForm apiKey='abc123' countryCode='DE' onError={handleError} />
+    )
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('City'), {
+        target: { value: 'Munich' }
+      })
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByText('Submit'))
+    })
+
+    expect(handleError).toHaveBeenCalledWith('street is required')
   })
 })

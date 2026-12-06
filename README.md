@@ -1,141 +1,249 @@
-<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1259 602" height="60px"><path fill="#0099d7" d="M1063,141c-47.06,0-89,18.33-121,50.78V0H780V338.74C765,222.53,666.88,138,540,138c-137,0-242,101-242,232a235,235,0,0,0,7.7,60H164V0H0V585H307l14.54-112.68C359.94,550,441.74,602,540,602c127.75,0,225.08-83.62,240-200.41V585H930V540.27c31.8,37,77.27,56.73,133,56.73,103,0,196-109,196-228C1259,239,1175,141,1063,141ZM540,450c-45,0-81-36-81-80s36-80,81-80c46,0,81,35,81,80S585,450,540,450Zm475-1c-46,0-83-36-83-80a82.8,82.8,0,0,1,82.6-83h.4c47,0,85,37,85,83C1100,413,1062,449,1015,449Z"/></svg>
-
 # AddressPerfect React Address Autocomplete
 
-[![NPM](https://img.shields.io/npm/v/@addressperfect/react-address-autocomplete.svg)](https://www.npmjs.com/package/@addressperfect/react-address-autocomplete) [![Coverage](https://img.shields.io/badge/coverage-92%25-green)]()
-[![license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/mui-org/material-ui/blob/master/LICENSE)
+[![npm](https://img.shields.io/npm/v/@addressperfect/react-address-autocomplete.svg)](https://www.npmjs.com/package/@addressperfect/react-address-autocomplete)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-**Version 2 is here!**
-Our latest version of address autocomplete uses the latest changes from [React 18](https://reactjs.org/blog/2022/03/29/react-v18.html). If you're using an earlier version of react, please install the appropriate previous package version.
+React components and helpers for autocompleting and validating European addresses with the
+AddressPerfect APIs on RapidAPI. Supported countries: Austria (`AT`), Belgium (`BE`), Switzerland
+(`CH`), Czech Republic (`CZ`), Germany (`DE`), France (`FR`), Netherlands (`NL`) and Slovakia (`SK`).
 
-## Features
+Each country is a separate RapidAPI API (for example `addressperfect-german-streets.p.rapidapi.com`);
+the `countryCode` you pass selects the host. Your RapidAPI key needs a subscription to every
+country API you use.
 
- This is a very lightweight component that uses AddressPerfect RapidAPI endpoints in order to simplify the process of adding in a search autocomplete bar or form.
-
- As always if this front end component doesn't suit your bootstrapped needs, feel free to check out the aformentioned links above to have more control over the look and feel of your address autocomplete and verification needs :)
+Requires React 18 or 19.
 
 ## Install
 
 ```bash
-npm install --save @addressperfect/react-address-autocomplete
+npm install @addressperfect/react-address-autocomplete
 ```
 
-## Demo
+## Security: do not ship your key to the browser
 
-![AddressPerfect Autocomplete Demo](./demo/autocompleteDemo.gif)
+RapidAPI authenticates with the `x-rapidapi-key` header. Any key you pass as `apiKey` in client-side
+code ends up in the JavaScript bundle and in every request, where anyone can read it and spend your
+quota. Use `apiKey` only for local experiments.
 
-## Address Autocomplete Search Bar Demo Code
+For production, run a small proxy on your server that adds the key, and give the components a
+`baseUrl` (or a custom `fetcher`) instead of `apiKey`. With `baseUrl` the library requests
+
+```
+GET {baseUrl}/{rapidapi host}/{endpoint}?{params}
+```
+
+for example `/api/addressperfect/addressperfect-swiss-streets.p.rapidapi.com/autocomplete?query=Bahnhofstr`,
+without any RapidAPI headers. The proxy should forward only the AddressPerfect hosts and the endpoints
+`autocomplete`, `validateaddress`, `getcitylist`, `getziplist` and `getstreetlist`, add
+`x-rapidapi-key` and `x-rapidapi-host`, and be protected like any other endpoint of yours.
+[`example-nextjs/app/api/addressperfect/[...path]/route.js`](./example-nextjs/app/api/addressperfect/%5B...path%5D/route.js)
+is a complete Next.js route handler that does this with the key from the server-only `RAPIDAPI_KEY`
+environment variable.
+
+## Usage
+
+### Autocomplete
 
 ```jsx
-import React, { useState } from 'react'
-
 import { Autocomplete } from '@addressperfect/react-address-autocomplete'
 
-const App = () => {
-  const [selectedResult, setSelectedResult] = useState({})
-  const handleSelect = (selected) => {
-    setSelectedResult(selected)
-  }
-
-  return (
-    <Autocomplete
-      apiKey="YOUR_API_KEY_HERE"
-      onSelection={handleSelect}
-      delaySearch={true}
-    />
-  )
-}
+const StreetSearch = () => (
+  <Autocomplete
+    baseUrl='/api/addressperfect'
+    countryCode='DE'
+    aria-label='Address'
+    delaySearch
+    onSelection={(option) => console.log(option.value)}
+    onError={(message) => console.error(message)}
+  />
+)
 ```
 
-## Address Autocomplete Form Demo Code
+`onSelection` receives `{ label, value }`: `label` is the one-line address
+(`"Elisabethstr., 80797 München"`), `value` the suggestion (an `AddressResponse`, see below; autocomplete
+suggestions have no house number).
+
+| Prop | Default | Description |
+|---|---|---|
+| `countryCode` | required | `AT`, `BE`, `CH`, `CZ`, `DE`, `FR`, `NL` or `SK`. Changing it clears the suggestions. |
+| `apiKey` | | RapidAPI key, sent from the browser (see Security). Not needed with `baseUrl`/`fetcher`. |
+| `baseUrl` | | Proxy base URL (see Security). |
+| `fetcher` | `fetch` | `fetch`-compatible function, e.g. to add your own auth header. |
+| `minChars` | `2` | Minimum trimmed input length before searching. Shorter input clears the suggestions. |
+| `delaySearch` | `false` | Debounce requests while the user types. |
+| `delayValue` | `300` | Debounce delay in milliseconds. |
+| `streetOnly` | `false` | On selection put only the street name into the input (used by the forms). |
+| `inputValue` | | Sets the input text from the parent (e.g. after validation); does not trigger a search. |
+| `onSelection` | | `(option) => void`, called with `{ label, value }`, or `null` when cleared. |
+| `onInputChange` | | `(text, actionMeta) => void`, called when the user types. |
+| `onError` | | `(message) => void` with a readable error message. |
+| `inputId` | | `id` of the input, for `<label htmlFor>`. |
+| `aria-label` | | Accessible name when there is no visible label. |
+
+Any other prop is passed to [react-select](https://react-select.com/props) (`styles`, `placeholder`,
+`className`, `noOptionsMessage`, ...). Out-of-order responses are discarded and superseded requests
+aborted, so only the results for the latest input are shown.
+
+### AddressForm
+
+A street autocomplete plus house number, ZIP code and city inputs and a submit button that validates
+the address with `/validateaddress` and fills in the corrected values.
 
 ```jsx
-import React, { useState } from 'react';
-import { AddressForm, verify } from '@addressperfect/react-address-autocomplete'
+import { AddressForm } from '@addressperfect/react-address-autocomplete'
 
-const API_KEY = 'YOUR API KEY HERE'
-
-const AddressFormDemo = () => {
-  const [address, setAddress] = useState({})
-
-  const handleFieldChange = (payload) => {
-    console.log(`${payload.event.target.id} Field Change`, payload)
-    setAddress(payload.address)
-  }
-
-  const handleSelect = (selection) => {
-    console.log('Address Selection', selection)
-    setAddress(selection.value)
-  }
-
-  const handleSubmit = () => {
-    verify(API_KEY, 'DE', address).then((verificationResult) => {
-      console.log('Verification Results', verificationResult)
-    })
-  }
-
-  return (
-    <div className="demoContainer">
-      <h2>Address Form</h2>
-      <AddressForm
-        apiKey={API_KEY}
-        onSelection={handleSelect}
-        onFieldChange={handleFieldChange}
-      />
-      <button
-        onClick={handleSubmit}
-        style={{ width: '100%' }}
-      >
-        Submit
-      </button>
-    </div>
-  );
-};
-
-export default AddressFormDemo;
+const Checkout = () => (
+  <AddressForm
+    baseUrl='/api/addressperfect'
+    countryCode='DE'
+    onSubmit={(result) => console.log(result.Flag, result)}
+    onError={(message) => console.error(message)}
+    submitButtonLabel='Validate'
+  />
+)
 ```
 
+| Prop | Default | Description |
+|---|---|---|
+| `countryCode` | required | Country of the address. |
+| `apiKey`, `baseUrl`, `fetcher` | | As for `Autocomplete`. |
+| `onSubmit` | | `(result) => void` with the `AddressResponse` of `/validateaddress`. |
+| `onSelection` | | `(option) => void` when a suggestion is selected. |
+| `onFieldChange` | | `({ address, event }) => void` on every field change; `address` is `{ street, hnr, zip, city }`. |
+| `onError` | | `(message) => void` for autocomplete and validation errors. |
+| `hideSubmitButton` | `false` | Hide the submit button. |
+| `submitButtonLabel` | `'Submit'` | Label of the submit button. |
+| `styles` | `{}` | Style overrides for the keys `addressperfect_container`, `addressperfect_row`, `addressperfect_label`, `addressperfect_input`, `addressperfect_submit`: a style object merged over the default, or a function `(defaultStyle) => style`. |
+| `children` | | Rendered between the inputs and the submit button. |
 
-## Getting API Keys
+Other props are passed to the street `Autocomplete`.
 
-Use your RapidAPI key and provide it through the `apiKey` prop. Country-specific endpoints are selected by passing the supported `countryCode` prop (`AT`, `BE`, `CH`, `CZ`, `DE`, `FR`, `NL`, `SK`).
+### AddressFormInternational
 
-![Address Verification dashboard](./demo/imageedit_3_7790103450.png)
+Same as `AddressForm` with a country `<select>` (default `DE`) instead of the `countryCode` prop.
+Accepts the same props except `countryCode`.
 
-![API Keys](./demo/imageedit_9_6449771641.png)
+### CountrySelect
 
-## Quick Usage
+A plain `<select>` of the supported country codes; all props go to the `<select>`. The list is also
+exported as `validAddressPerfectCountryCodes`.
 
-### apiKey
-
-Just plug in the API key you grabbed earlier to the `apiKey` prop.
-
-### Handling the Selection process
-
-The `onSelect` prop is callback function that fires whenever an autocomplete suggestion has been selected. It passes in a location object with the following schema:
-
-```json
-{
-   "value": {
-      "primary_line": "185 BAYSIDE VILLAGE PL",
-      "city": "SAN FRANCISCO",
-      "state": "CA",
-      "zip_code": "94107"
-   },
-   "label": "185 BAYSIDE VILLAGE PL SAN FRANCISCO CA 94107"
-}
+```jsx
+<CountrySelect value={country} onChange={(e) => setCountry(e.target.value)} />
 ```
 
-### Debounced Search requests
+### verify
 
-You can set `delaySearch` to true to delay API calls until a user pauses typing. Additionally you can set `debounceValue` to control how long to wait between calls in milliseconds.
+```js
+import { verify } from '@addressperfect/react-address-autocomplete'
 
-[Click here for more details about the props for each component](https://github.com/addressperfect/react-address-autocomplete/wiki/React-Address-Autocomplete-Component-Props)
+const result = await verify('', 'CH', { street: 'Bahnhofstr', hnr: '1', zip: '8001', city: 'Zurich' }, {
+  baseUrl: '/api/addressperfect'
+})
+// result.Street === 'Bahnhofstrasse', result.Flag === 2
+```
 
+`verify(apiKey, countryCode, address, options?)` calls `/validateaddress`. `address` is
+`{ street, hnr, zip, city }` (all optional, at least one field) or a string sent as `street`.
+`options` is `{ baseUrl, fetcher, signal }`; `apiKey` may be empty when `baseUrl` or `fetcher` is set.
+It resolves with an `AddressResponse` and rejects with an `Error` whose `message` is readable.
+`Flag: 0` (not found) resolves normally: check `Flag`.
 
-## Release Logs
-[View release notes from previous versions](https://github.com/addressperfect/react-address-autocomplete/releases)
+### API functions
+
+Thin wrappers that return the `fetch` `Response`; pass it to `parseApiResponse` to get the JSON body or a
+readable error.
+
+| Function | Endpoint |
+|---|---|
+| `getAutocomplete(apiKey, countryCode, query, options?)` | `/autocomplete?query` (at least 2 characters) |
+| `validateAddress(apiKey, countryCode, { street, hnr, zip, city }, options?)` | `/validateaddress` |
+| `getCityList(apiKey, countryCode, city, zip?, options?)` | `/getcitylist` |
+| `getZipList(apiKey, countryCode, zip, city?, options?)` | `/getziplist` |
+| `getStreetList(apiKey, countryCode, street, zip?, city?, options?)` | `/getstreetlist` |
+
+Also exported:
+
+- `parseApiResponse(response)`: resolves with the parsed JSON; rejects with an `AddressPerfectError`
+  (`message`, `status`, `body`) for non-2xx responses, error bodies and non-JSON responses (RapidAPI
+  gateway pages, plain-text `429 Too Many Requests`).
+- `getErrorMessage(body)`: the message of an error body: `{"detail": "..."}`, `{"detail": [{"msg": ...}]}`
+  (422 validation), `{"code", "message", "description"}` (503) or RapidAPI's `{"message"}`.
+- `AddressPerfectError`, `COUNTRY_BASE_URLS` (country code to RapidAPI host).
+
+```js
+import { getCityList, parseApiResponse } from '@addressperfect/react-address-autocomplete'
+
+const cities = await getCityList('', 'DE', 'Frankf', undefined, { baseUrl: '/api/addressperfect' })
+  .then(parseApiResponse)
+// ["Frankfurt", "Frankfurt (Oder)", "Frankfurt am Main"]
+```
+
+## AddressResponse
+
+Returned by `/validateaddress` and, as a list, by `/autocomplete`.
+
+| Field | Type | Description |
+|---|---|---|
+| `Street` | string | Street name, short form (`Bahnhofstr.`) |
+| `Street_Long` | string | Street name, long form (`Bahnhofstrasse`) |
+| `Hnr` | string | House number (empty in autocomplete suggestions) |
+| `Zipcode` | string | ZIP / postal code |
+| `City` | string | City |
+| `Country` | string | ISO country code |
+| `HnrValid` | int | House number check: `1` confirmed, `0` not confirmed, `-1` not checked (only DE, CH and SK are checked) |
+| `Flag` | int | Validation result, see below |
+| `FlagText` | string | Text for `Flag` |
+| `RatingOverall` | int | Confidence 0-100 (search score in autocomplete) |
+| `RatingStr`, `RatingZIP`, `RatingCity` | int | Per-field ratings 0-100 |
+
+| `Flag` | Meaning |
+|---|---|
+| `0` | Address not found |
+| `1` | Found, identical (no correction) |
+| `2` | Found with corrections |
+| `3` | Street not found, but ZIP code and city found |
+
+## Running the examples
+
+**Quickest:** run the Next.js example in Docker with one command, see
+[`quickstart/README.md`](./quickstart/README.md).
+
+Both examples use the library from the repository root (`file:..`), so build it first:
+
+```bash
+npm install
+npm run build
+```
+
+**Create React App demo** (`example/`): the key is read from `REACT_APP_RAPIDAPI_KEY` and is visible
+in the page, so use it only locally.
+
+```bash
+cd example
+npm install
+echo "REACT_APP_RAPIDAPI_KEY=your_rapidapi_key" > .env.local
+npm start
+```
+
+**Next.js example with a server-side proxy** (`example-nextjs/`), the recommended setup:
+
+```bash
+cd example-nextjs
+npm install
+echo "RAPIDAPI_KEY=your_rapidapi_key" > .env.local
+npm run dev
+```
+
+See [`example-nextjs/README.md`](./example-nextjs/README.md).
+
+## Development
+
+```bash
+npm test        # unit tests, ESLint (incl. Prettier) and the library build
+npm run start   # rebuild on change
+```
 
 ## License
 
-MIT © [AddressPerfect](https://github.com/addressperfect)
+[MIT](./LICENSE) © AddressPerfect

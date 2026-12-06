@@ -1,20 +1,20 @@
 // External Dependencies
-import throttle from 'lodash.throttle'
-import { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Select, { components } from 'react-select'
 
 // Internal Dependencies
-import { getAutocomplete } from './api'
+import { getAutocomplete, parseApiResponse } from './api'
+import { Highlight } from './highlight'
 
 const subtleText = {
   color: '#888'
 }
 
 /**
- * @typedef AddressObject - AddressPerfect address suggestion
- * @param {string} Street - Street name (shortened)
- * @param {string} Street_Long - Street name (long version)
- * @param {string?} Hnr - House number
+ * @typedef AddressObject - AddressPerfect address suggestion (AddressResponse)
+ * @param {string} Street - Street name (short form)
+ * @param {string} Street_Long - Street name (long form)
+ * @param {string?} Hnr - House number (empty in autocomplete suggestions)
  * @param {string} Zipcode - ZIP / postal code
  * @param {string} City - City name
  * @param {string} Country - Country ISO code
@@ -26,203 +26,232 @@ const subtleText = {
  * @param {AddressObject} value - The address in its individual components.
  */
 
-/**
- * The equivalent to react-select's onChange
- * @callback onSelection
- * @param {SelectionObject} option - The selected value from AddressPerfect's autocomplete
- */
+export const formatAddress = ({ Street, Hnr, Zipcode, City } = {}) => {
+  const streetPart = [Street, Hnr].filter(Boolean).join(' ')
+  const placePart = [Zipcode, City].filter(Boolean).join(' ')
+  return [streetPart, placePart].filter(Boolean).join(', ')
+}
 
-/**
- * @callback onInputChange
- * @param {string} newValue - The value of the input component
- * @param {Object} actionMeta - Describes the event that occured to the input. See
- *  https://react-select.com/props for more details
- */
-
-/**
- * @callback onError
- * @param {string} errorMessage
- */
-
-// Highlight the user's input in the street name by comparing char by char.
-const getOptionElement = (suggestion, inputValue) => {
-  const { Street, Hnr, Zipcode, City } = suggestion
-
-  let boldStopIndex = 0
-  inputValue.split('').forEach((inputChar) => {
-    if (
-      inputChar.toLowerCase() === Street.charAt(boldStopIndex).toLowerCase()
-    ) {
-      boldStopIndex += 1
-    }
-  })
-
-  const streetElement =
-    boldStopIndex === 0 ? (
-      <span>{Street} </span>
-    ) : boldStopIndex === Street.length ? (
-      <span>
-        <strong>{Street} </strong>
-      </span>
-    ) : (
-      <span>
-        <strong>{Street.substring(0, boldStopIndex)}</strong>
-        {Street.substring(boldStopIndex)}{' '}
-      </span>
-    )
-
-  const hnrPart = Hnr ? `${Hnr}, ` : ''
-
+const formatOptionLabel = ({ value }, { inputValue }) => {
+  const { Street, Hnr, Zipcode, City } = value
   return (
     <span>
-      {streetElement}
+      <span>
+        <Highlight text={Street} query={inputValue} />{' '}
+      </span>
       <span style={subtleText}>
-        {hnrPart}
-        {Zipcode}&nbsp;{City}
+        {Hnr ? `${Hnr}, ` : ''}
+        <Highlight text={Zipcode} query={inputValue} />
+        &nbsp;
+        <Highlight text={City} query={inputValue} />
       </span>
     </span>
   )
 }
 
-// We override react-select's default input component in order to let users edit their input value
-// and any selected values
+// Results come from the API already filtered; show them all.
+const filterOption = () => true
+
+// Override react-select's input so the typed (or selected) text stays editable.
 const Input = (props) => <components.Input {...props} isHidden={false} />
 
 /**
  * Address autocomplete component powered by AddressPerfect.
  *
- * @param {string} apiKey - Your RapidAPI key.
- * @param {string} countryCode - Supported country code (AT, BE, CH, CZ, DE, FR, NL, SK).
- * @param {boolean?} delaySearch - Delay calls to the API instead of calling on every keystroke. Default: false
- * @param {number?} delayValue - The time in milliseconds to wait between each API call. Default: 800
- * @param {string?} inputValue - Allows you to control the value of the input element.
- * @param {onSelection?} onSelection - Callback function when the select component changes.
- * @param {onInputChange?} onInputChange - Callback function when the input value changes.
- * @param {onError?} onError - Callback function when we receive an API error.
- * @param {boolean} streetOnly - When true, applying a suggestion updates the input with only the street name.
+ * @param {string} apiKey - RapidAPI key. Optional with baseUrl/fetcher (proxy).
+ * @param {string} countryCode - AT, BE, CH, CZ, DE, FR, NL or SK.
+ * @param {string?} baseUrl - Route requests through your own proxy (see README).
+ * @param {Function?} fetcher - fetch-compatible function used instead of fetch.
+ * @param {boolean?} delaySearch - Debounce API calls while the user types. Default: false
+ * @param {number?} delayValue - Debounce delay in milliseconds. Default: 300
+ * @param {number?} minChars - Minimum (trimmed) input length before searching. Default: 2
+ * @param {string?} inputValue - Controls the input text (e.g. from a parent form).
+ * @param {Function?} onSelection - Called with the selected SelectionObject.
+ * @param {Function?} onInputChange - Called with (newValue, actionMeta) when the user types.
+ * @param {Function?} onError - Called with an error message string.
+ * @param {boolean?} streetOnly - Put only the street name into the input on selection.
+ * @param {string?} inputId - id of the <input>, for <label htmlFor>.
+ * @param {string?} aria-label - Accessible name when there is no visible label.
+ * Any other prop is passed to react-select.
  */
 const Autocomplete = ({
   apiKey,
   countryCode,
+  baseUrl,
+  fetcher,
   delaySearch = false,
-  delayValue = 800,
+  delayValue = 300,
+  minChars = 2,
   onSelection = () => {},
   onError = () => {},
   onInputChange = () => {},
-  inputValue: defaultInputValue = '',
+  inputValue: inputValueProp,
   streetOnly = false,
+  inputId,
+  'aria-label': ariaLabel,
   ...reactSelectProps
 }) => {
-  const [inputValue, setInputValue] = useState(defaultInputValue)
-  const [selectValue, setSelectValue] = useState(null)
+  const [inputValue, setInputValue] = useState(inputValueProp || '')
   const [autocompleteResults, setAutocompleteResults] = useState([])
+  const [isLoading, setIsLoading] = useState(false)
 
-  const fetchData = (query) =>
-    getAutocomplete(apiKey, countryCode, query)
-      .then((result) => result.json())
+  // Always read the latest props from async callbacks (debounce timer, fetch).
+  const latest = useRef({})
+  latest.current = {
+    apiKey,
+    countryCode,
+    baseUrl,
+    fetcher,
+    onError,
+    inputValue
+  }
+
+  const requestId = useRef(0)
+  const abortController = useRef(null)
+  const timer = useRef(null)
+
+  const cancelPending = () => {
+    clearTimeout(timer.current)
+    requestId.current += 1
+    if (abortController.current) abortController.current.abort()
+    abortController.current = null
+    setIsLoading(false)
+  }
+
+  const runSearch = (query) => {
+    cancelPending()
+    const id = requestId.current
+    const controller =
+      typeof AbortController !== 'undefined' ? new AbortController() : null
+    abortController.current = controller
+    const { apiKey, countryCode, baseUrl, fetcher } = latest.current
+    setIsLoading(true)
+
+    getAutocomplete(apiKey, countryCode, query, {
+      baseUrl,
+      fetcher,
+      signal: controller ? controller.signal : undefined
+    })
+      .then(parseApiResponse)
       .then((data) => {
+        if (id !== requestId.current) return
         if (!Array.isArray(data)) {
-          const msg =
-            data.detail?.[0]?.msg || data.detail || 'Autocomplete error'
-          onError(msg)
-          return
+          throw new Error('Unexpected autocomplete response')
         }
-
-        const newSuggestions = data.map((x) => ({
-          value: x,
-          label: getOptionElement(x, query)
-        }))
-
-        setAutocompleteResults(newSuggestions)
+        setAutocompleteResults(
+          data.map((address) => ({
+            value: address,
+            label: formatAddress(address)
+          }))
+        )
       })
       .catch((err) => {
-        console.error(err.message)
-        onError(err.message)
+        if (id !== requestId.current || (err && err.name === 'AbortError')) {
+          return
+        }
+        setAutocompleteResults([])
+        latest.current.onError((err && err.message) || 'Autocomplete error')
       })
+      .finally(() => {
+        if (id === requestId.current) setIsLoading(false)
+      })
+  }
 
-  const throttledFetchData = useRef(throttle(fetchData, delayValue)).current
-
-  useEffect(() => {
-    if (inputValue) {
-      if (delaySearch) {
-        throttledFetchData(inputValue)
-      } else {
-        fetchData(inputValue)
-      }
+  const scheduleSearch = (value) => {
+    const query = value.trim()
+    if (query.length < minChars) {
+      cancelPending()
+      setAutocompleteResults([])
+      return
     }
-    // eslint-disable-next-line
-  }, [inputValue, delaySearch])
+    if (delaySearch) {
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => runSearch(query), delayValue)
+    } else {
+      runSearch(query)
+    }
+  }
 
-  /** Event handlers */
-  const updateInputValueFromOption = (option) => {
+  // Unmount: drop pending timers and requests.
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current)
+      requestId.current += 1
+      if (abortController.current) abortController.current.abort()
+    },
+    []
+  )
+
+  // Suggestions of another country (or proxy) are no longer valid.
+  const isFirstRender = useRef(true)
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
+    cancelPending()
+    setAutocompleteResults([])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countryCode, baseUrl])
+
+  // A parent changing inputValue (e.g. after validation) updates the text without searching.
+  useEffect(() => {
+    if (
+      inputValueProp !== undefined &&
+      inputValueProp !== latest.current.inputValue
+    ) {
+      cancelPending()
+      setInputValue(inputValueProp || '')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inputValueProp])
+
+  const handleInputChange = (newInputValue, actionMeta) => {
+    if (actionMeta.action !== 'input-change') return
+    setInputValue(newInputValue)
+    scheduleSearch(newInputValue)
+    onInputChange(newInputValue, actionMeta)
+  }
+
+  // Fires when an option is chosen (or the value cleared).
+  const handleChange = (option) => {
+    cancelPending()
     if (!option) {
       setInputValue('')
+      setAutocompleteResults([])
+      onSelection(null)
       return
     }
-
-    const { Street, Hnr, Zipcode, City } = option.value
-
-    if (streetOnly) {
-      setInputValue(Street)
-    } else {
-      const hnrPart = Hnr ? ` ${Hnr}` : ''
-      setInputValue(`${Street}${hnrPart}, ${Zipcode} ${City}`)
-    }
-  }
-
-  // Fire when the user types into the input
-  const handleInputChange = (newInputValue, { action }) => {
-    if (action === 'input-blur') {
-      return
-    } else if (action === 'input-change') {
-      setInputValue(newInputValue)
-      onInputChange(newInputValue, { action })
-    }
-  }
-
-  // Fires when the select component has changed (as opposed to the input inside the select)
-  const handleChange = (option) => {
-    // User has pasted an address directly into input, let's call the API
-    if (typeof option === 'string') {
-      setInputValue(option)
-      setSelectValue(option)
-      onSelection(option)
-      return
-    }
-
-    updateInputValueFromOption(option)
+    const { Street } = option.value
+    setInputValue(streetOnly ? Street || '' : option.label)
     onSelection(option)
   }
 
-  const handleSelect = (option) => {
-    updateInputValueFromOption(option)
-    onSelection(option)
-  }
-
-  const customFilter = (candidate) => {
-    return candidate
-  }
-
-  const customStyles = {
-    ...reactSelectProps.styles
-  }
+  const noOptionsMessage = ({ inputValue: text }) =>
+    text.trim().length < minChars
+      ? `Type at least ${minChars} characters to search`
+      : 'No matching addresses found'
 
   return (
     <Select
       components={{ Input }}
-      inputValue={inputValue}
-      options={autocompleteResults}
       controlShouldRenderValue={false}
-      noOptionsMessage={() => <div></div>}
+      loadingMessage={() => 'Searching addresses...'}
+      noOptionsMessage={noOptionsMessage}
       placeholder='Start typing an address...'
-      value={selectValue}
       {...reactSelectProps}
-      filterOption={customFilter}
+      aria-label={ariaLabel}
+      inputId={inputId}
+      inputValue={inputValue}
+      isLoading={isLoading}
+      options={autocompleteResults}
+      value={null}
+      filterOption={filterOption}
+      formatOptionLabel={formatOptionLabel}
       onChange={handleChange}
       onInputChange={handleInputChange}
-      onSelect={handleSelect}
-      styles={customStyles}
     />
   )
 }
+
 export default Autocomplete

@@ -19,20 +19,20 @@ h1 {
 }
 
 h2 {
-  color: #5F83A5; /* Steel */
+  color: #5f83a5; /* Steel */
   font-family: 'Lato', sans-serif;
-  font-family: 'Larsseit' ,sans-serif;
+  font-family: 'Larsseit', sans-serif;
   margin-top: 2em;
 }
 
 button {
-  -webkit-transition: background-color .2s;
+  -webkit-transition: background-color 0.2s;
   background-color: #0099d7;
   border-radius: 5px;
   border: 2px #0099d7;
   color: #fff;
   flex-shrink: 1;
-  font-family: Larsseit,sans-serif;
+  font-family: Larsseit, sans-serif;
   font-size: 21px;
   font-weight: 500;
   line-height: 16px;
@@ -40,7 +40,7 @@ button {
   padding: 12px 24px;
   position: relative;
   text-decoration: none;
-  transition: background-color .2s;
+  transition: background-color 0.2s;
 }
 
 button:hover {
@@ -60,7 +60,7 @@ button:hover {
 
 .apiResultContainer {
   border-radius: 4px;
-  font-family: Larsseit,sans-serif;
+  font-family: Larsseit, sans-serif;
   color: #324350; /* midnight */
   margin-top: 0.5em;
   padding: 0.5em 1em;
@@ -68,16 +68,16 @@ button:hover {
 }
 
 .apiErrorText {
-  color: #F76E40;
-  font-family: Larsseit,sans-serif;
+  color: #f76e40;
+  font-family: Larsseit, sans-serif;
   font-weight: bold;
   margin-top: 0.5em;
 }
 
 .countryLabel {
-  color: #5F83A5; /* Steel */
+  color: #5f83a5; /* Steel */
   font-family: 'Lato', sans-serif;
-  font-family: 'Larsseit' ,sans-serif;
+  font-family: 'Larsseit', sans-serif;
   font-weight: bold;
   margin-right: 1em;
   width: 4em;
@@ -88,11 +88,11 @@ button:hover {
 }
 
 .green {
-  background-color: #6CC39950
+  background-color: #6cc39950;
 }
 
 .red {
-  background-color: #FF9E9850
+  background-color: #ff9e9850;
 }
 
 .flexRow {
@@ -107,7 +107,7 @@ button:hover {
   border-radius: 4px;
   box-sizing: border-box;
   min-height: 38px;
-  outline: 0!important;
+  outline: 0 !important;
   padding: 0px 8px;
   width: 100%;
 }
@@ -124,4 +124,14 @@ button:hover {
 
 .hide {
   display: none;
+}
+
+.keyNote {
+  background: #fff6e0;
+  border: 1px solid #f0c36d;
+  border-radius: 4px;
+  color: #5c4400;
+  margin: 1em 0;
+  max-width: 48em;
+  padding: 0.5em 1em;
 }

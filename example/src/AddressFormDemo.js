@@ -1,9 +1,9 @@
 // External Dependencies
-import { AddressForm } from '@addressperfect/react-address-autocomplete';
-import { useState } from 'react';
+import { AddressForm } from '@addressperfect/react-address-autocomplete'
+import { useState } from 'react'
 
 // Internal Dependencies
-import VerificationResult from './VerificationResult';
+import VerificationResult from './VerificationResult'
 
 const AddressFormDemo = ({ apiKey }) => {
   const [selectedResult, setSelectedResult] = useState({})
@@ -25,28 +25,32 @@ const AddressFormDemo = ({ apiKey }) => {
     resetApiResult()
   }
 
-  const handleSubmit = verificationResult =>
+  const handleSubmit = (verificationResult) =>
     resetApiResult()
       .then(() => setVerificationResult(verificationResult))
-      .catch(err => setErrorMessage(err.message))
+      .catch((err) => setErrorMessage(err.message))
 
   return (
-    <div className="demoContainer">
+    <div className='demoContainer'>
       <h2>Address Form</h2>
       <AddressForm
         apiKey={apiKey}
         countryCode='DE'
+        onError={setErrorMessage}
         onFieldChange={handleChange}
         onSelection={handleSelect}
         onSubmit={handleSubmit}
-        submitButtonLabel="Verify"
+        submitButtonLabel='Verify'
         styles={{
           addressperfect_submit: { width: '100%' }
         }}
       />
-      <VerificationResult apiResponse={verificationResult} error={errorMessage} />
+      <VerificationResult
+        apiResponse={verificationResult}
+        error={errorMessage}
+      />
     </div>
-  );
-};
+  )
+}
 
-export default AddressFormDemo;
+export default AddressFormDemo
