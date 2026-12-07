@@ -2,9 +2,24 @@
 
 import {
   Autocomplete,
+  getCountryName,
+  getFlagText,
+  resolveLocale,
+  supportedLocales,
+  translate,
   verify
 } from '@addressperfect/react-address-autocomplete'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+
+const LANGUAGE_NAMES = {
+  en: 'English',
+  de: 'Deutsch',
+  fr: 'Français',
+  it: 'Italiano',
+  nl: 'Nederlands',
+  cs: 'Čeština',
+  sk: 'Slovenčina'
+}
 
 const COUNTRY_CODE = 'CH'
 
@@ -25,6 +40,9 @@ export default function Page() {
   const [validationResult, setValidationResult] = useState(null)
   const [error, setError] = useState('')
   const [isVerifying, setIsVerifying] = useState(false)
+  // Start with 'en' so server and client render the same; then adopt the browser language.
+  const [locale, setLocale] = useState('en')
+  useEffect(() => setLocale(resolveLocale(navigator.language)), [])
 
   const canSubmit = useMemo(() => {
     return form.street && form.zip && form.city
@@ -61,7 +79,8 @@ export default function Page() {
     try {
       setIsVerifying(true)
       const result = await verify('', COUNTRY_CODE, form, {
-        baseUrl: BASE_URL
+        baseUrl: BASE_URL,
+        locale
       })
       setValidationResult(result)
       setForm({
@@ -81,6 +100,20 @@ export default function Page() {
     <main className='page'>
       <section className='card'>
         <h1>Switzerland Address Entry</h1>
+        <p>
+          <label htmlFor='language'>Language: </label>
+          <select
+            id='language'
+            value={locale}
+            onChange={(e) => setLocale(e.target.value)}
+          >
+            {supportedLocales.map((code) => (
+              <option key={code} value={code}>
+                {LANGUAGE_NAMES[code]}
+              </option>
+            ))}
+          </select>
+        </p>
         <p className='subtitle'>
           Country is fixed to Switzerland (CH). Start with street autocomplete,
           then complete house number, ZIP and city.
@@ -88,10 +121,11 @@ export default function Page() {
 
         <form onSubmit={handleVerify} className='form'>
           <div className='row'>
-            <label htmlFor='street'>Street</label>
+            <label htmlFor='street'>{translate(locale, 'streetLabel')}</label>
             <Autocomplete
               baseUrl={BASE_URL}
               countryCode={COUNTRY_CODE}
+              locale={locale}
               inputId='street'
               inputValue={form.street}
               onInputChange={handleStreetInput}
@@ -108,7 +142,7 @@ export default function Page() {
           </div>
 
           <div className='row'>
-            <label htmlFor='hnr'>House No.</label>
+            <label htmlFor='hnr'>{translate(locale, 'hnrLabel')}</label>
             <input
               id='hnr'
               name='hnr'
@@ -120,7 +154,7 @@ export default function Page() {
 
           <div className='split'>
             <div className='row'>
-              <label htmlFor='zip'>ZIP</label>
+              <label htmlFor='zip'>{translate(locale, 'zipLabel')}</label>
               <input
                 id='zip'
                 name='zip'
@@ -130,7 +164,7 @@ export default function Page() {
               />
             </div>
             <div className='row'>
-              <label htmlFor='city'>City</label>
+              <label htmlFor='city'>{translate(locale, 'cityLabel')}</label>
               <input
                 id='city'
                 name='city'
@@ -142,12 +176,20 @@ export default function Page() {
           </div>
 
           <div className='row'>
-            <label htmlFor='country'>Country</label>
-            <input id='country' value='Switzerland (CH)' disabled readOnly />
+            <label htmlFor='country'>{translate(locale, 'countryLabel')}</label>
+            <input
+              id='country'
+              value={`${getCountryName(
+                COUNTRY_CODE,
+                locale
+              )} (${COUNTRY_CODE})`}
+              disabled
+              readOnly
+            />
           </div>
 
           <button type='submit' disabled={!canSubmit || isVerifying}>
-            {isVerifying ? 'Validating...' : 'Validate Address'}
+            {translate(locale, 'submitButton')}
           </button>
         </form>
 
@@ -159,6 +201,13 @@ export default function Page() {
 
           <h2>Validation Result</h2>
           <pre>{JSON.stringify(validationResult, null, 2)}</pre>
+          {validationResult ? (
+            <p>
+              {translate(locale, 'resultFlag')} {validationResult.Flag}:{' '}
+              {getFlagText(validationResult.Flag, locale) ||
+                validationResult.FlagText}
+            </p>
+          ) : null}
         </div>
       </section>
     </main>

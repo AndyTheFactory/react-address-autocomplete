@@ -118,6 +118,7 @@ suggestions have no house number).
 | `onInputChange` | | `(text, actionMeta) => void`, called when the user types. |
 | `onError` | | `(message) => void` with a readable error message. |
 | `inputId` | | `id` of the input, for `<label htmlFor>`. |
+| `locale` | `'en'` | UI language: `en`, `de`, `fr`, `it`, `nl`, `cs` or `sk` (see [Languages](#languages)). |
 | `aria-label` | | Accessible name when there is no visible label. |
 
 Any other prop is passed to [react-select](https://react-select.com/props) (`styles`, `placeholder`,
@@ -152,7 +153,8 @@ const Checkout = () => (
 | `onFieldChange` | | `({ address, event }) => void` on every field change; `address` is `{ street, hnr, zip, city }`. |
 | `onError` | | `(message) => void` for autocomplete and validation errors. |
 | `hideSubmitButton` | `false` | Hide the submit button. |
-| `submitButtonLabel` | `'Submit'` | Label of the submit button. |
+| `submitButtonLabel` | translated `'Submit'` | Label of the submit button; wins over the translation. |
+| `locale` | `'en'` | UI language: `en`, `de`, `fr`, `it`, `nl`, `cs` or `sk` (see [Languages](#languages)). |
 | `styles` | `{}` | Style overrides for the keys `addressperfect_container`, `addressperfect_row`, `addressperfect_label`, `addressperfect_input`, `addressperfect_submit`: a style object merged over the default, or a function `(defaultStyle) => style`. |
 | `children` | | Rendered between the inputs and the submit button. |
 
@@ -161,11 +163,11 @@ Other props are passed to the street `Autocomplete`.
 ### AddressFormInternational
 
 Same as `AddressForm` with a country `<select>` (default `DE`) instead of the `countryCode` prop.
-Accepts the same props except `countryCode`.
+Accepts the same props except `countryCode` (including `locale`; country names are translated).
 
 ### CountrySelect
 
-A plain `<select>` of the supported country codes; all props go to the `<select>`. The list is also
+A plain `<select>` of the supported countries; all props except `locale` go to the `<select>`. Without `locale` the options show the ISO codes; with a `locale` they show the translated country names (the option values stay the ISO codes). The list is also
 exported as `validAddressPerfectCountryCodes`.
 
 ```jsx
@@ -185,7 +187,7 @@ const result = await verify('', 'CH', { street: 'Bahnhofstr', hnr: '1', zip: '80
 
 `verify(apiKey, countryCode, address, options?)` calls `/validateaddress`. `address` is
 `{ street, hnr, zip, city }` (all optional, at least one field) or a string sent as `street`.
-`options` is `{ baseUrl, fetcher, signal }`; `apiKey` may be empty when `baseUrl` or `fetcher` is set.
+`options` is `{ baseUrl, fetcher, signal, locale }` (`locale` translates the client-side error messages); `apiKey` may be empty when `baseUrl` or `fetcher` is set.
 It resolves with an `AddressResponse` and rejects with an `Error` whose `message` is readable.
 `Flag: 0` (not found) resolves normally: check `Flag`.
 
@@ -243,6 +245,32 @@ Returned by `/validateaddress` and, as a list, by `/autocomplete`.
 | `1` | Found, identical (no correction) |
 | `2` | Found with corrections |
 | `3` | Street not found, but ZIP code and city found |
+
+## Languages
+
+All texts rendered by the library (field labels, placeholder, submit button, loading / no-options
+messages, screen-reader texts, country names) and its client-side error messages are available in
+English (`en`, default), German (`de`), French (`fr`), Italian (`it`), Dutch (`nl`), Czech (`cs`) and
+Slovak (`sk`). The UI language follows the user's locale, not the address country:
+
+```jsx
+<AddressForm countryCode='CH' locale={navigator.language} />  // 'de-CH' -> German
+<AddressFormInternational locale='fr' />
+<CountrySelect locale='nl' />
+```
+
+- **Fallback:** only the language subtag is used (`de-CH`, `fr_BE` and `IT` work); an unsupported
+  locale, or a missing string, falls back to English. Without `locale` everything is English, as before.
+- **Overrides:** explicit props always win over translations: `submitButtonLabel`, `placeholder`,
+  `noOptionsMessage`, `loadingMessage`, `aria-label`, ... To change a single string for all components,
+  edit the exported dictionary, e.g. `messages.de.submitButton = 'Adresse prüfen'`.
+- **Helpers:** `supportedLocales`, `resolveLocale(locale)`, `messages`, `translate(locale, key, vars?)`,
+  `getCountryName(code, locale)` and `getFlagText(flag, locale)` (translated text for `Flag` 0-3).
+- Messages from the AddressPerfect API itself (e.g. `FlagText`, API error bodies) are not translated.
+- `verify(..., { locale })` and `parseApiResponse(response, { locale })` translate their own fallback
+  error messages.
+
+The examples have a language selector that defaults to the browser language.
 
 ## Running the examples
 

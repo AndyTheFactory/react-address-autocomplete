@@ -6,6 +6,7 @@ import React, { useState } from 'react'
 // Internal Dependencies
 import Autocomplete from '../Autocomplete'
 import { verify } from '../verify'
+import { t } from '../i18n'
 import useMergedStyles from './useMergedStyles'
 
 const defaultForm = {
@@ -35,7 +36,8 @@ const customStyles = {
  * @param {Object} styles - Style overrides using the same pattern as react-select styles.
  *  Keys: addressperfect_container, addressperfect_input, addressperfect_label,
  *        addressperfect_row, addressperfect_submit
- * @param {string} submitButtonLabel - Label for the submit button.
+ * @param {string?} locale - UI language: en (default), de, fr, it, nl, cs or sk. Falls back to en.
+ * @param {string} submitButtonLabel - Label for the submit button (overrides the translation).
  * Other props are passed to the street Autocomplete.
  */
 const AddressForm = ({
@@ -49,8 +51,9 @@ const AddressForm = ({
   onFieldChange = () => {},
   onSelection = () => {},
   onSubmit = () => {},
+  locale,
   styles = {},
-  submitButtonLabel = 'Submit',
+  submitButtonLabel,
   ...additionalProps
 }) => {
   const [form, setForm] = useState(defaultForm)
@@ -95,7 +98,7 @@ const AddressForm = ({
   }
 
   const handleSubmit = () =>
-    verify(apiKey, countryCode, form, { baseUrl, fetcher })
+    verify(apiKey, countryCode, form, { baseUrl, fetcher, locale })
       .then((verificationResult) => {
         const { Street, Hnr, Zipcode, City } = verificationResult
         // Flag 0 (not found) returns empty fields: keep what the user typed.
@@ -117,7 +120,7 @@ const AddressForm = ({
     <div style={mergedStyles.addressperfect_container}>
       <div style={mergedStyles.addressperfect_row}>
         <label style={mergedStyles.addressperfect_label} htmlFor='street'>
-          Street
+          {t(locale, 'streetLabel')}
         </label>
         <Autocomplete
           apiKey={apiKey}
@@ -125,6 +128,7 @@ const AddressForm = ({
           countryCode={countryCode}
           fetcher={fetcher}
           inputId='street'
+          locale={locale}
           inputValue={street}
           onError={onError}
           {...additionalProps}
@@ -136,7 +140,7 @@ const AddressForm = ({
       </div>
       <div style={mergedStyles.addressperfect_row}>
         <label style={mergedStyles.addressperfect_label} htmlFor='hnr'>
-          House No.
+          {t(locale, 'hnrLabel')}
         </label>
         <input
           style={mergedStyles.addressperfect_input}
@@ -147,7 +151,7 @@ const AddressForm = ({
       </div>
       <div style={mergedStyles.addressperfect_row}>
         <label style={mergedStyles.addressperfect_label} htmlFor='zip'>
-          ZIP Code
+          {t(locale, 'zipLabel')}
         </label>
         <input
           style={mergedStyles.addressperfect_input}
@@ -158,7 +162,7 @@ const AddressForm = ({
       </div>
       <div style={mergedStyles.addressperfect_row}>
         <label style={mergedStyles.addressperfect_label} htmlFor='city'>
-          City
+          {t(locale, 'cityLabel')}
         </label>
         <input
           style={{ ...mergedStyles.addressperfect_input, marginBottom: 'auto' }}
@@ -173,7 +177,9 @@ const AddressForm = ({
           onClick={handleSubmit}
           style={mergedStyles.addressperfect_submit}
         >
-          {submitButtonLabel}
+          {submitButtonLabel !== undefined
+            ? submitButtonLabel
+            : t(locale, 'submitButton')}
         </button>
       )}
     </div>

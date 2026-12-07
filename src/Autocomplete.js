@@ -5,6 +5,7 @@ import Select, { components } from 'react-select'
 // Internal Dependencies
 import { getAutocomplete, parseApiResponse } from './api'
 import { Highlight } from './highlight'
+import { t } from './i18n'
 
 const subtleText = {
   color: '#888'
@@ -70,6 +71,7 @@ const Input = (props) => <components.Input {...props} isHidden={false} />
  * @param {Function?} onInputChange - Called with (newValue, actionMeta) when the user types.
  * @param {Function?} onError - Called with an error message string.
  * @param {boolean?} streetOnly - Put only the street name into the input on selection.
+ * @param {string?} locale - UI language: en (default), de, fr, it, nl, cs or sk. Falls back to en.
  * @param {string?} inputId - id of the <input>, for <label htmlFor>.
  * @param {string?} aria-label - Accessible name when there is no visible label.
  * Any other prop is passed to react-select.
@@ -88,6 +90,7 @@ const Autocomplete = ({
   inputValue: inputValueProp,
   streetOnly = false,
   inputId,
+  locale,
   'aria-label': ariaLabel,
   ...reactSelectProps
 }) => {
@@ -103,7 +106,8 @@ const Autocomplete = ({
     baseUrl,
     fetcher,
     onError,
-    inputValue
+    inputValue,
+    locale
   }
 
   const requestId = useRef(0)
@@ -124,19 +128,20 @@ const Autocomplete = ({
     const controller =
       typeof AbortController !== 'undefined' ? new AbortController() : null
     abortController.current = controller
-    const { apiKey, countryCode, baseUrl, fetcher } = latest.current
+    const { apiKey, countryCode, baseUrl, fetcher, locale } = latest.current
     setIsLoading(true)
 
     getAutocomplete(apiKey, countryCode, query, {
       baseUrl,
       fetcher,
+      locale,
       signal: controller ? controller.signal : undefined
     })
-      .then(parseApiResponse)
+      .then((response) => parseApiResponse(response, { locale }))
       .then((data) => {
         if (id !== requestId.current) return
         if (!Array.isArray(data)) {
-          throw new Error('Unexpected autocomplete response')
+          throw new Error(t(locale, 'errorUnexpectedAutocomplete'))
         }
         setAutocompleteResults(
           data.map((address) => ({
@@ -150,7 +155,9 @@ const Autocomplete = ({
           return
         }
         setAutocompleteResults([])
-        latest.current.onError((err && err.message) || 'Autocomplete error')
+        latest.current.onError(
+          (err && err.message) || t(locale, 'errorAutocomplete')
+        )
       })
       .finally(() => {
         if (id === requestId.current) setIsLoading(false)
@@ -227,20 +234,41 @@ const Autocomplete = ({
     onSelection(option)
   }
 
+  const ariaLiveMessages = {
+    guidance: () => t(locale, 'ariaGuidance'),
+    onChange: ({ action, label }) =>
+      action === 'select-option' ? t(locale, 'ariaSelected', { label }) : '',
+    onFilter: ({ resultsMessage }) => resultsMessage,
+    onFocus: ({ focusedOption, options, label }) =>
+      focusedOption
+        ? t(locale, 'ariaFocus', {
+            label,
+            index: options.indexOf(focusedOption) + 1,
+            count: options.length
+          })
+        : ''
+  }
+
   const noOptionsMessage = ({ inputValue: text }) =>
     text.trim().length < minChars
-      ? `Type at least ${minChars} characters to search`
-      : 'No matching addresses found'
+      ? t(locale, 'noOptionsShort', { min: minChars })
+      : t(locale, 'noOptions')
 
   return (
     <Select
       components={{ Input }}
       controlShouldRenderValue={false}
-      loadingMessage={() => 'Searching addresses...'}
+      loadingMessage={() => t(locale, 'loading')}
       noOptionsMessage={noOptionsMessage}
-      placeholder='Start typing an address...'
+      placeholder={t(locale, 'placeholder')}
+      screenReaderStatus={({ count }) =>
+        t(locale, 'screenReaderStatus', { count })
+      }
+      ariaLiveMessages={ariaLiveMessages}
       {...reactSelectProps}
-      aria-label={ariaLabel}
+      aria-label={
+        ariaLabel || (inputId ? undefined : t(locale, 'autocompleteAriaLabel'))
+      }
       inputId={inputId}
       inputValue={inputValue}
       isLoading={isLoading}

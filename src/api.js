@@ -1,3 +1,5 @@
+import { t } from './i18n'
+
 /**
  * Maps ISO 3166 country codes to their AddressPerfect RapidAPI host names.
  */
@@ -19,6 +21,7 @@ export const COUNTRY_BASE_URLS = {
  *  x-rapidapi-host header is sent in this mode, and x-rapidapi-key only when apiKey is set.
  * @property {Function?} fetcher - fetch-compatible function used instead of the global fetch.
  * @property {AbortSignal?} signal - Aborts the request.
+ * @property {string?} locale - Language of client-side error messages (default 'en').
  */
 
 /**
@@ -38,7 +41,11 @@ const request = (endpoint, apiKey, countryCode, params, options = {}) => {
   const { baseUrl, fetcher, signal } = options
   const host = COUNTRY_BASE_URLS[String(countryCode || '').toUpperCase()]
   if (!host) {
-    return Promise.reject(new Error(`Unsupported country code: ${countryCode}`))
+    return Promise.reject(
+      new Error(
+        t(options.locale, 'errorUnsupportedCountry', { code: countryCode })
+      )
+    )
   }
 
   const query = new URLSearchParams()
@@ -104,9 +111,11 @@ const looksLikeErrorBody = (body) =>
  * rejects with an AddressPerfectError for non-2xx statuses, non-JSON bodies (e.g. a gateway
  * HTML page or a plain-text 429) and error-shaped bodies.
  * @param {Response} response
+ * @param {{locale?: string}?} options - locale for client-side fallback messages
  * @returns {Promise<any>}
  */
-export const parseApiResponse = async (response) => {
+export const parseApiResponse = async (response, options = {}) => {
+  const { locale } = options || {}
   let text = ''
   try {
     text = await response.text()
@@ -132,10 +141,10 @@ export const parseApiResponse = async (response) => {
       message = text.trim()
     }
     if (!message && status === 429) {
-      message = 'Too many requests: rate limit exceeded'
+      message = t(locale, 'errorRateLimit')
     }
     if (!message) {
-      message = `Request failed with status ${status}${
+      message = `${t(locale, 'errorRequestFailed', { status })}${
         response.statusText ? ` ${response.statusText}` : ''
       }`
     }
@@ -143,11 +152,7 @@ export const parseApiResponse = async (response) => {
   }
 
   if (!isJson) {
-    throw new AddressPerfectError(
-      'Unexpected non-JSON response from the address API',
-      status,
-      body
-    )
+    throw new AddressPerfectError(t(locale, 'errorNonJson'), status, body)
   }
   return body
 }

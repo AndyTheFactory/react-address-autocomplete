@@ -1,6 +1,7 @@
 // External Dependencies
 import {
   Autocomplete,
+  translate,
   verify
 } from '@addressperfect/react-address-autocomplete'
 import { useState } from 'react'
@@ -15,7 +16,7 @@ const customSelectStyles = {
   })
 }
 
-const DomesticDemo = ({ apiKey }) => {
+const DomesticDemo = ({ apiKey, locale }) => {
   // Address sent to verify: { street, hnr, zip, city }, or the typed text as street
   const [address, setAddress] = useState(null)
   const [verificationResult, setVerificationResult] = useState(null)
@@ -40,7 +41,7 @@ const DomesticDemo = ({ apiKey }) => {
 
   const handleSubmit = () => {
     resetApiResult()
-    return verify(apiKey, 'DE', address)
+    return verify(apiKey, 'DE', address, { locale })
       .then((res) => setVerificationResult(res))
       .catch((err) => setErrorMessage(err.message))
   }
@@ -52,17 +53,20 @@ const DomesticDemo = ({ apiKey }) => {
         <Autocomplete
           apiKey={apiKey}
           countryCode='DE'
-          aria-label='German address'
+          locale={locale}
           delaySearch
           styles={customSelectStyles}
           onInputChange={handleInputChange}
           onSelection={handleSelect}
           onError={(err) => setErrorMessage(err)}
         />
-        <button onClick={handleSubmit}>Verify</button>
+        <button onClick={handleSubmit}>
+          {translate(locale, 'submitButton')}
+        </button>
       </div>
       <VerificationResult
         apiResponse={verificationResult}
+        locale={locale}
         error={errorMessage}
       />
     </div>

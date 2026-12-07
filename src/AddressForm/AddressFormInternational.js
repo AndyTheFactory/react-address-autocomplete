@@ -7,6 +7,7 @@ import React, { useState } from 'react'
 import Autocomplete from '../Autocomplete'
 import CountrySelect from '../CountrySelect'
 import { verify } from '../verify'
+import { t } from '../i18n'
 import useMergedStyles from './useMergedStyles'
 
 const defaultForm = {
@@ -36,7 +37,8 @@ const customStyles = {
  * @param {Function?} onSubmit - Callback after submit, receives the validation result.
  * @param {Object} styles - Style overrides. Keys: addressperfect_container, addressperfect_input,
  *  addressperfect_label, addressperfect_row, addressperfect_submit
- * @param {string} submitButtonLabel - Label for the submit button.
+ * @param {string?} locale - UI language: en (default), de, fr, it, nl, cs or sk. Falls back to en.
+ * @param {string} submitButtonLabel - Label for the submit button (overrides the translation).
  * Other props are passed to the street Autocomplete.
  */
 const AddressFormInternational = ({
@@ -49,8 +51,9 @@ const AddressFormInternational = ({
   onFieldChange = () => {},
   onSelection = () => {},
   onSubmit = () => {},
+  locale,
   styles = {},
-  submitButtonLabel = 'Submit',
+  submitButtonLabel,
   ...additionalProps
 }) => {
   const [form, setForm] = useState(defaultForm)
@@ -88,7 +91,7 @@ const AddressFormInternational = ({
 
   const handleSubmit = () => {
     const { country: _country, ...address } = form
-    return verify(apiKey, country, address, { baseUrl, fetcher })
+    return verify(apiKey, country, address, { baseUrl, fetcher, locale })
       .then((verificationResult) => {
         const { Street, Hnr, Zipcode, City } = verificationResult
         // Flag 0 (not found) returns empty fields: keep what the user typed.
@@ -115,7 +118,7 @@ const AddressFormInternational = ({
     >
       <div style={mergedStyles.addressperfect_row}>
         <label style={mergedStyles.addressperfect_label} htmlFor='street'>
-          Street
+          {t(locale, 'streetLabel')}
         </label>
         <Autocomplete
           apiKey={apiKey}
@@ -123,6 +126,7 @@ const AddressFormInternational = ({
           countryCode={country}
           fetcher={fetcher}
           inputId='street'
+          locale={locale}
           inputValue={street}
           onError={onError}
           {...additionalProps}
@@ -134,7 +138,7 @@ const AddressFormInternational = ({
       </div>
       <div style={mergedStyles.addressperfect_row}>
         <label style={mergedStyles.addressperfect_label} htmlFor='hnr'>
-          House No.
+          {t(locale, 'hnrLabel')}
         </label>
         <input
           style={mergedStyles.addressperfect_input}
@@ -145,7 +149,7 @@ const AddressFormInternational = ({
       </div>
       <div style={mergedStyles.addressperfect_row}>
         <label style={mergedStyles.addressperfect_label} htmlFor='zip'>
-          ZIP / Postal Code
+          {t(locale, 'zipLabelIntl')}
         </label>
         <input
           style={mergedStyles.addressperfect_input}
@@ -156,7 +160,7 @@ const AddressFormInternational = ({
       </div>
       <div style={mergedStyles.addressperfect_row}>
         <label style={mergedStyles.addressperfect_label} htmlFor='city'>
-          City
+          {t(locale, 'cityLabel')}
         </label>
         <input
           style={mergedStyles.addressperfect_input}
@@ -167,10 +171,11 @@ const AddressFormInternational = ({
       </div>
       <div style={mergedStyles.addressperfect_row}>
         <label style={mergedStyles.addressperfect_label} htmlFor='country'>
-          Country
+          {t(locale, 'countryLabel')}
         </label>
         <CountrySelect
           id='country'
+          locale={locale}
           onChange={handleChange}
           style={{ ...mergedStyles.addressperfect_input, marginBottom: 'auto' }}
           value={country}
@@ -182,7 +187,9 @@ const AddressFormInternational = ({
           onClick={handleSubmit}
           style={mergedStyles.addressperfect_submit}
         >
-          {submitButtonLabel}
+          {submitButtonLabel !== undefined
+            ? submitButtonLabel
+            : t(locale, 'submitButton')}
         </button>
       )}
     </div>

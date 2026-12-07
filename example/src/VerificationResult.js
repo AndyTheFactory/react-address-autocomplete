@@ -1,12 +1,10 @@
-// Flag values returned by /validateaddress
-const FLAG_LABELS = {
-  0: 'Address not found',
-  1: 'Address found, no correction',
-  2: 'Address found with corrections',
-  3: 'Street not found, ZIP code and city valid'
-}
+// External Dependencies
+import {
+  getFlagText,
+  translate
+} from '@addressperfect/react-address-autocomplete'
 
-const VerificationResult = ({ error, apiResponse }) => (
+const VerificationResult = ({ error, apiResponse, locale }) => (
   <div>
     {error && (
       <div className='apiErrorText' role='alert'>
@@ -19,16 +17,19 @@ const VerificationResult = ({ error, apiResponse }) => (
           apiResponse.Flag === 1 || apiResponse.Flag === 2 ? 'green' : 'red'
         }`}
       >
-        <h3>Results</h3>
+        <h3>{translate(locale, 'resultTitle')}</h3>
         <p>
-          Address: {apiResponse.Street} {apiResponse.Hnr}, {apiResponse.Zipcode}{' '}
-          {apiResponse.City} ({apiResponse.Country})
+          {translate(locale, 'resultAddress')}: {apiResponse.Street}{' '}
+          {apiResponse.Hnr}, {apiResponse.Zipcode} {apiResponse.City} (
+          {apiResponse.Country})
         </p>
         <p>
-          Flag {apiResponse.Flag}:{' '}
-          {FLAG_LABELS[apiResponse.Flag] || apiResponse.FlagText}
+          {translate(locale, 'resultFlag')} {apiResponse.Flag}:{' '}
+          {getFlagText(apiResponse.Flag, locale) || apiResponse.FlagText}
         </p>
-        <p>Overall rating: {apiResponse.RatingOverall}</p>
+        <p>
+          {translate(locale, 'resultRating')}: {apiResponse.RatingOverall}
+        </p>
       </div>
     )}
   </div>

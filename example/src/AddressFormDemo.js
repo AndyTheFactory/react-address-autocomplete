@@ -5,7 +5,7 @@ import { useState } from 'react'
 // Internal Dependencies
 import VerificationResult from './VerificationResult'
 
-const AddressFormDemo = ({ apiKey }) => {
+const AddressFormDemo = ({ apiKey, locale }) => {
   const [selectedResult, setSelectedResult] = useState({})
   const [verificationResult, setVerificationResult] = useState(null)
   const [errorMessage, setErrorMessage] = useState(null)
@@ -36,17 +36,18 @@ const AddressFormDemo = ({ apiKey }) => {
       <AddressForm
         apiKey={apiKey}
         countryCode='DE'
+        locale={locale}
         onError={setErrorMessage}
         onFieldChange={handleChange}
         onSelection={handleSelect}
         onSubmit={handleSubmit}
-        submitButtonLabel='Verify'
         styles={{
           addressperfect_submit: { width: '100%' }
         }}
       />
       <VerificationResult
         apiResponse={verificationResult}
+        locale={locale}
         error={errorMessage}
       />
     </div>

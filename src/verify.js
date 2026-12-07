@@ -1,5 +1,6 @@
 // Internal Dependencies
 import { parseApiResponse, validateAddress } from './api'
+import { t } from './i18n'
 
 /**
  * An address object accepted by the verify function.
@@ -11,16 +12,17 @@ import { parseApiResponse, validateAddress } from './api'
  */
 
 const validateArguments = (apiKey, countryCode, address, options) => {
+  const { locale } = options
   if (!Object.keys(address || {}).length) {
-    return new Error('Empty address was passed to verify function')
+    return new Error(t(locale, 'errorEmptyAddress'))
   }
 
   if (!apiKey && !options.baseUrl && !options.fetcher) {
-    return new Error('Missing API key')
+    return new Error(t(locale, 'errorMissingApiKey'))
   }
 
   if (!countryCode || typeof countryCode !== 'string') {
-    return new Error('Missing or invalid country code')
+    return new Error(t(locale, 'errorInvalidCountryCode'))
   }
 
   return null
@@ -37,10 +39,11 @@ const validateArguments = (apiKey, countryCode, address, options) => {
  * @param {string} apiKey - Your RapidAPI key (may be empty when options.baseUrl/fetcher is set)
  * @param {string} countryCode - AT, BE, CH, CZ, DE, FR, NL or SK
  * @param {string | AddressInput} address - The address; a string is sent as the street
- * @param {import('./api').RequestOptions?} options - baseUrl / fetcher / signal
+ * @param {import('./api').RequestOptions?} options - baseUrl / fetcher / signal / locale
  * @returns {Promise<Object>}
  */
 export const verify = (apiKey, countryCode, address, options = {}) => {
+  const { locale } = options
   const normalizedAddress =
     typeof address === 'string' ? { street: address } : address || {}
 
@@ -53,10 +56,10 @@ export const verify = (apiKey, countryCode, address, options = {}) => {
   if (error) return Promise.reject(error)
 
   return validateAddress(apiKey, countryCode, normalizedAddress, options)
-    .then(parseApiResponse)
+    .then((response) => parseApiResponse(response, options))
     .then((data) => {
       if (Array.isArray(data)) {
-        if (!data.length) throw new Error('No address found')
+        if (!data.length) throw new Error(t(locale, 'errorNoAddressFound'))
         return data[0]
       }
       return data

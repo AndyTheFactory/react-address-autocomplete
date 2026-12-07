@@ -1,6 +1,7 @@
 // External Dependencies
 import {
   CountrySelect,
+  translate,
   verify
 } from '@addressperfect/react-address-autocomplete'
 import { useState } from 'react'
@@ -8,7 +9,7 @@ import { useState } from 'react'
 // Internal Dependencies
 import VerificationResult from './VerificationResult'
 
-const InternationalDemo = ({ apiKey }) => {
+const InternationalDemo = ({ apiKey, locale }) => {
   const [address, setAddress] = useState('')
   const [countryCode, setCountryCode] = useState('DE')
   const [errorMessage, setErrorMessage] = useState(null)
@@ -23,7 +24,7 @@ const InternationalDemo = ({ apiKey }) => {
 
   const handleSubmit = () =>
     resetApiResult()
-      .then(() => verify(apiKey, countryCode, address))
+      .then(() => verify(apiKey, countryCode, address, { locale }))
       .then((res) => setVerificationResult(res))
       .catch((err) => setErrorMessage(err.message))
 
@@ -40,7 +41,7 @@ const InternationalDemo = ({ apiKey }) => {
             }`}
             htmlFor='intl-input'
           >
-            Start typing an international address...
+            {translate(locale, 'placeholder')}
           </label>
           <input
             className='mockReactSelectInput'
@@ -57,11 +58,12 @@ const InternationalDemo = ({ apiKey }) => {
         </div>
         <div className='flexRow' style={{ marginTop: '0.5em' }}>
           <label className='countryLabel' htmlFor='country-select'>
-            Country Code
+            {translate(locale, 'countryLabel')}
           </label>
           <CountrySelect
             className='mockReactSelectInput'
             id='country-select'
+            locale={locale}
             onChange={(e) => {
               resetApiResult()
               setCountryCode(e.target.value)
@@ -69,10 +71,13 @@ const InternationalDemo = ({ apiKey }) => {
             style={{ width: 'auto' }}
             value={countryCode}
           />
-          <button onClick={handleSubmit}>Verify</button>
+          <button onClick={handleSubmit}>
+            {translate(locale, 'submitButton')}
+          </button>
         </div>
         <VerificationResult
           apiResponse={verificationResult}
+          locale={locale}
           error={errorMessage}
         />
       </div>
